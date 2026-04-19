@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QualityGate App</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background-color: #f4f4f9; padding: 20px; }
+    .container { max-width: 600px; margin: 0 auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+    h1 { color: #333; }
+    button { background-color: #007bff; color: white; border: none; padding: 10px 15px; border-radius: 4px; cursor: pointer; }
+    button:hover { background-color: #0056b3; }
+    #task-list { margin-top: 20px; list-style-type: none; padding: 0; }
+    #task-list li { padding: 10px; border-bottom: 1px solid #ddd; display: flex; justify-content: space-between; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Task Manager</h1>
+    <div>
+      <input type="text" id="task-input" placeholder="New task..." style="padding: 10px; width: calc(100% - 100px);">
+      <button id="add-task-btn">Add Task</button>
+    </div>
+    <ul id="task-list"></ul>
+  </div>
+
+  <script>
+    document.getElementById('add-task-btn').addEventListener('click', async () => {
+      const input = document.getElementById('task-input');
+      const title = input.value;
+      if (!title) return;
+
+      try {
+        const response = await fetch('/api/tasks', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ title })
+        });
+        
+        if (response.ok) {
+          const task = await response.json();
+          const li = document.createElement('li');
+          li.textContent = task.title;
+          document.getElementById('task-list').appendChild(li);
+          input.value = '';
+        }
+      } catch (error) {
+        console.error('Error adding task:', error);
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,54 @@
+name: QualityGate Pipeline
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  playwright-tests:
+    timeout-minutes: 60
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # [Pipeline Redesign] Test Sharding: 
+        # We split the test execution across 3 parallel CI machines. 
+        # For a suite taking 30 mins, this reduces execution time to ~10 mins!
+        shardIndex: [1, 2, 3]
+        shardTotal: [3]
+    
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: lts/*
+        # Declarative Caching to speed up node_modules installation
+        cache: 'npm'
+        cache-dependency-path: './QualityGate/package.json'
+        
+    - name: Install dependencies
+      working-directory: ./QualityGate
+      run: npm install
+      
+    - name: Install Playwright Browsers
+      working-directory: ./QualityGate
+      run: npx playwright install --with-deps chromium
+      
+    - name: Run Playwright tests (Sharded)
+      working-directory: ./QualityGate
+      # The --shard flag natively distributes tests across our matrix
+      run: npx playwright test --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
+      
+    - name: Upload Test Artifacts (Traces & Report)
+      # [Operational Excellence] Only upload heavy artifacts if the tests fail 
+      # to save CI storage and speed up the pipeline.
+      if: failure()
+      uses: actions/upload-artifact@v4
+      with:
+        name: playwright-report-shard-${{ matrix.shardIndex }}
+        path: ./QualityGate/playwright-report/
+        retention-days: 5
